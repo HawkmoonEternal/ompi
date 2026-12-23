@@ -1658,7 +1658,7 @@ static int ompi_instance_get_pmix_pset_size (ompi_instance_t *instance, const ch
     pmix_status_t rc;
     pmix_proc_t p;
     pmix_value_t *pval = NULL;
-    size_t size = 0;
+    size_t size = 0, len;
     char *stmp = NULL;
 
     for (size_t i = 0 ; i < ompi_process_info.num_procs ; ++i) {
@@ -1673,14 +1673,15 @@ static int ompi_instance_get_pmix_pset_size (ompi_instance_t *instance, const ch
         PMIX_VALUE_UNLOAD(rc,
                           pval,
                           (void **)&stmp,
-                          &size);
+                          &len);
+        PMIX_VALUE_RELEASE(pval);
+        if (OPAL_UNLIKELY(PMIX_SUCCESS != rc)) {
+            return opal_pmix_convert_status(rc);
+        }
 
         size += (0 == strcmp (pset_name, stmp));
-        PMIX_VALUE_RELEASE(pval);
         free(stmp);
         stmp = NULL;
-
-        ++size;
     }
 
     *size_out = size;
